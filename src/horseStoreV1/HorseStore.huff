@@ -1,0 +1,86 @@
+// send calldata -> function dispatch -> function
+
+// 60008060093d393df3 -> Contract creation bytecode -> this is responsible for taking your smart contract and storing it onchain
+// "Hey, take the binary after me and stick it on-chain"
+// XXXX? -> Runtime code
+// XX
+// 60018060093d393df35f -> we now have "5f" after the contract creation bytecode
+
+/* Interface */
+#define function updateHorseNumber(uint256) nonpayable returns()
+#define function readNumberOfHorses() view returns(uint256)
+
+#define constant NUMBER_OF_HORSES_STORAGE_SLOT = FREE_STORAGE_POINTER() // this will assign the number of horses storage slot to whatever slot is open (0)
+
+#define macro MAIN() = takes(0) returns(0) {
+    // 0x00 // this pushes 0 onto the stack -> [0]
+    // // anytime you want to do any operations, you gotta stick it on the stack
+    // // 0x02 // TOP [2, 0] BOTTOM
+    // calldataload // [calldata]
+    // // How do we cut down the calldata to just the function selector
+
+    0x00 calldataload 0xE0 shr // [function_selector]
+
+    // Jump -> function data associated with the selector
+    // If f_selector == updateHorseNumber -> jump to that code
+    // If f_selector == readHorseNumber -> jump to that code 
+    // 0xcdfead2e = updateHorseNumber
+    // 0xe026c017 = readNumberOfHorses
+
+    // updateHorseNumber selector
+    dup1 __FUNC_SIG(updateHorseNumber) eq updateJump jumpi
+    // readNumberOfHorses, 0xe026c017
+    __FUNC_SIG(readNumberOfHorses) eq readJump jumpi                           
+    0x00 0x00 revert                // [0,0] -> [0]
+
+    updateJump:
+        SET_NUMBER_OF_HORSES()
+    readJump:
+        GET_NUBER_OF_HORSES()    
+}   
+
+#define macro SET_NUMBER_OF_HORSES() = takes(0) returns(0){
+    // 2. Get the value to store from calldata
+    0x04    //[4]
+    calldataload    //[input]
+    // 1. Give it a storage slot
+    [NUMBER_OF_HORSES_STORAGE_SLOT]     // [storage_slot, value]
+    // 3. call sstore to store the value
+    sstore
+    stop
+}
+
+#define macro GET_NUBER_OF_HORSES() = takes(0) returns(0){
+    // 1. Get the storage slot
+    // 2. Load the value of that slot into memory
+    // 3. Return
+    [NUMBER_OF_HORSES_STORAGE_SLOT]  // [key]
+    sload                            // [value]
+    0x00                             // [0, value]
+    mstore                           // []       // Memory: [value]
+
+    0x20 0x00 return                 // []
+}
+
+// comments on shr opcode
+// SHR opcode
+// 0x0102 (bytes)
+// 1 bytes = 8 bits
+// 0b 1 00000010
+    
+// 00000010 -> 02
+// 1 -> 01
+
+// 0xF102 (bytes)
+// 0b 11110001 00000010 
+// 00000010 -> 02
+// 11110001 -> F1
+
+// 0b100000010 is the binary representation of 0x0102
+// if we want to shift 0b100000010 by 2 we are going to shift off the `10` at the end and shift everything off to the right
+// 01000000
+// 0b01000000
+// if we shift over two bit (running cast to-base 0b01000000 dec (we added 0b to tell foundry it is in binary)) we get 0x40
+// if we shift over two more bits 0b010000 we get 0x10
+
+// we need to right shift 28 bytes or 224 bi// 0xe0 // [0xe0, calldata (32// Shr // [function_selector]
