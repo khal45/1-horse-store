@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.20;
+pragma solidity ^0.8.20;
 
 import {BaseTestV1, IHorseStore} from "./BaseTestV1.t.sol";
 import {HuffDeployer} from "foundry-huff/HuffDeployer.sol";
